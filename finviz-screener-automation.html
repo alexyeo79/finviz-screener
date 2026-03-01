@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finviz Screen Automator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111318;
+    --border: #1e2229;
+    --accent: #00ff88;
+    --accent2: #0088ff;
+    --muted: #4a5260;
+    --text: #d8dde8;
+    --text-dim: #6b7585;
+    --danger: #ff4455;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+  }
+  .logo {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+  }
+  .logo span { color: var(--accent); }
+  .subtitle { color: var(--text-dim); font-size: 13px; font-family: 'Space Mono', monospace; }
+  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 24px; max-width: 1280px; }
+  
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-body { padding: 20px; }
+
+  .filter-group { margin-bottom: 18px; }
+  .filter-label {
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .filter-label .param-key {
+    color: var(--muted);
+    font-size: 10px;
+  }
+  select, input[type="text"], input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  select option { background: #111318; }
+
+  .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .section-title {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 22px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+    font-size: 13px;
+    padding: 13px;
+  }
+  .btn-primary:hover { background: #00ffaa; transform: translateY(-1px); }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+  .btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+  .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+
+  /* Right panel */
+  .right-col { display: flex; flex-direction: column; gap: 24px; }
+
+  .url-display {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    word-break: break-all;
+    line-height: 1.6;
+    min-height: 60px;
+  }
+
+  .presets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .preset-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .preset-card:hover { border-color: var(--accent2); background: #131820; }
+  .preset-card.active { border-color: var(--accent); background: rgba(0,255,136,0.04); }
+  .preset-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .preset-desc { font-size: 11px; color: var(--text-dim); font-family: 'Space Mono', monospace; line-height: 1.4; }
+  .preset-delete {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: none; border: none;
+    color: var(--muted); cursor: pointer; font-size: 14px;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .preset-card:hover .preset-delete { opacity: 1; }
+  .preset-delete:hover { color: var(--danger); }
+
+  .save-preset-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .save-preset-row input { flex: 1; }
+
+  .action-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .step {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+  }
+  .step-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .step-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .step-desc { font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+
+  .tag {
+    display: inline-block;
+    background: rgba(0,136,255,0.1);
+    border: 1px solid rgba(0,136,255,0.25);
+    color: var(--accent2);
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    margin: 2px;
+  }
+  .tag.green {
+    background: rgba(0,255,136,0.08);
+    border-color: rgba(0,255,136,0.2);
+    color: var(--accent);
+  }
+
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 28px;
+  }
+
+  .counter {
+    background: var(--accent);
+    color: #000;
+    border-radius: 3px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+  }
+  .counter.zero { background: var(--muted); color: var(--text-dim); }
+
+  .divider { height: 1px; background: var(--border); margin: 0 -20px 20px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Screen<span>Bot</span></div>
+  <div class="subtitle">// finviz automation engine</div>
+</div>
+
+<div class="layout">
+  <!-- LEFT: FILTER BUILDER -->
+  <div>
+    <div class="panel">
+      <div class="panel-header">
+        <span>Filter Builder</span>
+        <span id="filterCount" class="counter zero">0 active</span>
+      </div>
+      <div class="panel-body">
+
+        <div class="section-title">Descriptive</div>
+
+        <div class="filter-group">
+          <div class="filter-label"><span>Market Cap</span><span class="param-key">cap</span></div>
+          <select id="cap">
+            <option value="">Any</option>
+            <option value="mega">Mega ($200B+)</option>
+            <option value="large">Large ($10B–$200B)</option>
+            <option value="mid">Mid ($2B–$10B)</option>
+            <option value="small">Small ($300M–$2B)</option>
+            <option value="micro">Micro ($50M–$300M)</option>
+            <option value="nano">Nano (&lt;$50M)</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label"><span>Price</span><span class="param-key">sh_price</span></div>
+          <select id="price">
+            <option value="">Any</option>
+            <option value="u1">Under $1</option>
+            <option value="u5">Under $5</option>
+            <option value="u10">Under $10</option>
+            <option value="u20">Under $20</option>
+            <option value="u50">Under $50</option>
+            <option value="o1">Over $1</option>
+            <option value="o5">Over $5</option>
+            <option value="o10">Over $10</option>
+            <option value="o20">Over $20</option>
+            <option value="o50">Over $50</option>
+            <option value="o100">Over $100</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label"><span>Average Volume</span><span class="param-key">sh_avgvol</span></div>
+          <select id="avgvol">
+            <option value="">Any</option>
+            <option value="u50">Under 50K</option>
+            <option value="u100">Under 100K</option>
+            <option value="u500">Under 500K</option>
+            <option value="o100">Over 100K</option>
+            <option value="o200">Over 200K</option>
+            <option value="o500">Over 500K</option>
+            <option value="o1000">Over 1M</option>
+            <option value="o2000">Over 2M</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label"><span>Country</span><span class="param-key">geo</span></div>
+          <select id="country">
+            <option value="">Any</option>
+            <option value="usa">USA</option>
+            <option value="china">China</option>
+            <option value="canada">Canada</option>
+            <option value="uk">UK</option>
+            <option value="israel">Israel</option>
+            <option value="australia">Australia</option>
+            <option value="foreign">Foreign (ex-USA)</option>
+          </select>
+        </div>
+
+        <div class="section-title">Technical</div>
+
+        <div class="filter-group">
+          <div class="filter-label"><span>50-Day SMA</span><span class="param-key">ta_sma50</span></div>
+          <select id="sma50">
+            <option value="">Any</option>
+            <option value="pa">Price above SMA50</option>
+            <option value="pb">Price below SMA50</option>
+            <option value="cross50a">Crossed above SMA50</option>
+            <option value="cross50b">Crossed below SMA50</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label"><span>RSI (14)</span><span class="param-key">ta_rsi</span></div>
+          <select id="rsi">
+            <option value="">Any</option>
+            <option value="ob70">Overbought (70+)</option>
+            <option value="ob60">Overbought (60+)</option>
+            <option value="os30">Oversold (30-)</option>
+            <option value="os40">Oversold (40-)</option>
+            <option value="nob50">Not Overbought (&lt;50)</option>
+            <option value="nos50">Not Oversold (&gt;50)</option>
+          </select>
+        </div>
+
+        <div class="divider"></div>
+
+        <button class="btn btn-primary" onclick="generateURL()">⚡ Generate Finviz URL</button>
+        <button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:8px;" onclick="resetFilters()">↺ Reset All Filters</button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUT + PRESETS -->
+  <div class="right-col">
+
+    <!-- Generated URL -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Generated URL</span>
+        <button class="btn btn-secondary" style="padding:4px 12px;font-size:10px;" onclick="copyURL()">COPY</button>
+      </div>
+      <div class="panel-body">
+        <div class="url-display" id="urlDisplay">// Set filters and click Generate →</div>
+        <div class="action-bar" style="margin-top:12px;">
+          <a id="openBtn" href="#" target="_blank" style="text-decoration:none;">
+            <button class="btn btn-secondary">↗ Open in Finviz</button>
+          </a>
+          <a id="exportBtn" href="#" target="_blank" style="text-decoration:none;">
+            <button class="btn btn-secondary">⬇ Export CSV</button>
+          </a>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="font-size:11px;color:var(--text-dim);font-family:'Space Mono',monospace;margin-bottom:6px;">ACTIVE FILTERS</div>
+          <div class="active-filters" id="activeFilters">
+            <span style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;">none</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Presets -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Saved Presets</span>
+        <span id="presetCount" class="counter">0</span>
+      </div>
+      <div class="panel-body">
+        <div class="save-preset-row">
+          <input type="text" id="presetName" placeholder="Preset name (e.g. 'Value Picks')...">
+          <button class="btn btn-secondary" onclick="savePreset()">+ Save Current</button>
+        </div>
+        <div class="presets-grid" id="presetsGrid">
+          <!-- Populated by JS -->
+        </div>
+        <div id="noPresets" style="font-size:12px;color:var(--text-dim);font-family:'Space Mono',monospace;padding:8px 0;">No presets saved yet. Build a screen and save it above.</div>
+      </div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="panel">
+      <div class="panel-header"><span>Automation Workflow</span></div>
+      <div class="panel-body">
+        <div class="steps-grid">
+          <div class="step">
+            <div class="step-num">01 // BUILD</div>
+            <div class="step-title">Set Filters</div>
+            <div class="step-desc">Choose your criteria using the builder. Supports all major Finviz screener parameters.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">02 // SAVE</div>
+            <div class="step-title">Create Presets</div>
+            <div class="step-desc">Name and save your screen. Load any preset in one click — no re-entering filters.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">03 // RUN</div>
+            <div class="step-title">Open or Export</div>
+            <div class="step-desc">Jump directly to Finviz results, or hit Export CSV to pull data without the UI.</div>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:4px;">
+          <div style="font-size:11px;color:var(--accent2);font-family:'Space Mono',monospace;margin-bottom:8px;">PRO TIP // DAILY ROUTINE AUTOMATION</div>
+          <div style="font-size:12px;color:var(--text-dim);line-height:1.7;">
+            Build 2–4 presets (e.g. <span class="tag green">momentum</span> <span class="tag green">deep value</span> <span class="tag green">breakouts</span>). 
+            Each morning, click your preset → Export CSV → paste into your watchlist. 
+            Total time: <strong style="color:var(--text)">under 2 minutes</strong> vs. 15+ minutes of manual filtering.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const FILTER_MAP = {
+  cap: 'cap',
+  price: 'sh_price',
+  avgvol: 'sh_avgvol',
+  country: 'geo',
+  sma50: 'ta_sma50',
+  rsi: 'ta_rsi'
+};
+
+const LABEL_MAP = {
+  cap: 'Market Cap',
+  price: 'Price',
+  avgvol: 'Avg Volume',
+  country: 'Country',
+  sma50: 'SMA50',
+  rsi: 'RSI'
+};
+
+let presets = JSON.parse(localStorage.getItem('screenbot_presets') || '[]');
+renderPresets();
+
+function getActiveFilters() {
+  const active = {};
+  for (const [key, param] of Object.entries(FILTER_MAP)) {
+    const el = document.getElementById(key);
+    if (el && el.value) {
+      active[key] = { param, value: el.value, label: LABEL_MAP[key] };
+    }
+  }
+  return active;
+}
+
+function generateURL() {
+  const active = getActiveFilters();
+  const params = Object.values(active).map(f => `${f.param}_${f.value}`).join(',');
+  const base = 'https://finviz.com/screener.ashx?v=111';
+  const url = params ? `${base}&f=${params}` : base;
+  const exportUrl = url.replace('v=111', 'v=111').replace('screener.ashx', 'screener.ashx') + '&o=-marketcap&export=1';
+
+  document.getElementById('urlDisplay').textContent = url;
+  document.getElementById('openBtn').href = url;
+  document.getElementById('exportBtn').href = url + '&export=1';
+
+  // Active filter tags
+  const af = document.getElementById('activeFilters');
+  const count = Object.keys(active).length;
+  document.getElementById('filterCount').textContent = count + ' active';
+  document.getElementById('filterCount').className = 'counter' + (count === 0 ? ' zero' : '');
+
+  if (count === 0) {
+    af.innerHTML = '<span style="font-size:11px;color:var(--muted);font-family:\'Space Mono\',monospace;">none</span>';
+  } else {
+    af.innerHTML = Object.values(active).map(f =>
+      `<span class="tag green">${f.label}: ${f.value}</span>`
+    ).join('');
+  }
+}
+
+function copyURL() {
+  const url = document.getElementById('urlDisplay').textContent;
+  if (url.startsWith('//')) return;
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = event.target;
+    btn.textContent = 'COPIED!';
+    setTimeout(() => btn.textContent = 'COPY', 1500);
+  });
+}
+
+function resetFilters() {
+  for (const key of Object.keys(FILTER_MAP)) {
+    const el = document.getElementById(key);
+    if (el) el.value = '';
+  }
+  document.getElementById('urlDisplay').textContent = '// Filters cleared →';
+  document.getElementById('activeFilters').innerHTML = '<span style="font-size:11px;color:var(--muted);font-family:\'Space Mono\',monospace;">none</span>';
+  document.getElementById('filterCount').textContent = '0 active';
+  document.getElementById('filterCount').className = 'counter zero';
+}
+
+function savePreset() {
+  const name = document.getElementById('presetName').value.trim();
+  if (!name) { alert('Enter a preset name'); return; }
+  const active = getActiveFilters();
+  if (Object.keys(active).length === 0) { alert('Set at least one filter first'); return; }
+
+  const filters = {};
+  for (const [key] of Object.entries(FILTER_MAP)) {
+    const el = document.getElementById(key);
+    if (el) filters[key] = el.value;
+  }
+
+  const desc = Object.values(active).map(f => `${f.label}: ${f.value}`).slice(0, 3).join(', ');
+  presets.unshift({ id: Date.now(), name, filters, desc });
+  localStorage.setItem('screenbot_presets', JSON.stringify(presets));
+  document.getElementById('presetName').value = '';
+  renderPresets();
+}
+
+function loadPreset(id) {
+  const preset = presets.find(p => p.id === id);
+  if (!preset) return;
+  for (const [key, value] of Object.entries(preset.filters)) {
+    const el = document.getElementById(key);
+    if (el) el.value = value || '';
+  }
+  generateURL();
+  document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+  document.querySelector(`.preset-card[data-id="${id}"]`)?.classList.add('active');
+}
+
+function deletePreset(id) {
+  presets = presets.filter(p => p.id !== id);
+  localStorage.setItem('screenbot_presets', JSON.stringify(presets));
+  renderPresets();
+}
+
+function renderPresets() {
+  const grid = document.getElementById('presetsGrid');
+  const empty = document.getElementById('noPresets');
+  document.getElementById('presetCount').textContent = presets.length;
+
+  if (presets.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = presets.map(p => `
+    <div class="preset-card" data-id="${p.id}" onclick="loadPreset(${p.id})">
+      <button class="preset-delete" onclick="event.stopPropagation();deletePreset(${p.id})">×</button>
+      <div class="preset-name">${p.name}</div>
+      <div class="preset-desc">${p.desc}${Object.values(p.filters).filter(Boolean).length > 3 ? '...' : ''}</div>
+    </div>
+  `).join('');
+}
+
+// Auto-generate on any filter change
+document.querySelectorAll('select').forEach(el => {
+  el.addEventListener('change', generateURL);
+});
+</script>
+</body>
+</html>
